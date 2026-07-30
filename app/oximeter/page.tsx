@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
+import { useHardware, type OximeterReading } from "@/lib/useHardware"
 
 function clamp(v: number, min: number, max: number) {
     return Math.min(Math.max(v, min), max)
@@ -139,15 +140,30 @@ export default function OximeterPage() {
     const [bars, setBars] = useState(4)
     const [beat, setBeat] = useState(false)
 
+    const { data, isLive } = useHardware<OximeterReading>()
+
     const spo2Ref = useRef(spo2)
     const prRef = useRef(pr)
     useEffect(() => { spo2Ref.current = spo2 }, [spo2])
     useEffect(() => { prRef.current = pr }, [pr])
 
+    // Hardware real (ESP32 + MAX30102 vía bridge/index.js).
     useEffect(() => {
+        if (!data) return
+        if (data.spo2 !== undefined) setSpo2(clamp(Math.round(data.spo2), 0, 100))
+        if (data.bpm !== undefined) setPr(clamp(Math.round(data.bpm), 0, 250))
+        if (data.signal?.length) {
+            const peak = Math.max(...data.signal)
+            setBars(clamp(Math.round(peak * 5), 1, 5))
+        }
+        setMeasuring(false)
+    }, [data])
+
+    useEffect(() => {
+        if (isLive) return
         const id = setInterval(() => setBars(Math.random() > 0.3 ? 4 : 3), 700)
         return () => clearInterval(id)
-    }, [])
+    }, [isLive])
 
     useEffect(() => {
         const bpm = prRef.current
@@ -160,6 +176,7 @@ export default function OximeterPage() {
     }, [pr])
 
     useEffect(() => {
+        if (isLive) return
         const id = setInterval(() => {
             setMeasuring(true)
             setTimeout(() => {
@@ -169,7 +186,7 @@ export default function OximeterPage() {
             }, 1400)
         }, 5000)
         return () => clearInterval(id)
-    }, [])
+    }, [isLive])
 
     const zone = getSpo2Zone(spo2)
 
@@ -260,11 +277,11 @@ export default function OximeterPage() {
                     </div>
 
                     <div className="flex justify-center mt-4 h-4">
-                        {measuring && (
+                        {(isLive || measuring) && (
                             <div className="flex items-center gap-1.5">
-                                <span className="w-1.5 h-1.5 rounded-full animate-pulse inline-block" style={{ backgroundColor: "#22c55e" }} />
+                                <span className="w-1.5 h-1.5 rounded-full animate-pulse inline-block" style={{ backgroundColor: isLive ? "#38bdf8" : "#22c55e" }} />
                                 <span className="font-mono text-[10px] tracking-widest" style={{ color: "#999" }}>
-                                    MEASURING
+                                    {isLive ? "SENSOR" : "MEASURING"}
                                 </span>
                             </div>
                         )}

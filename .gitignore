@@ -1,2 +1,5 @@
 node_modules
 .next
+CONTEXT.md
+.DS_Store
+tsconfig.tsbuildinfo

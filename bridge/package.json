@@ -1,0 +1,17 @@
+{
+  "name": "medtech-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Serial (ESP32) -> WebSocket bridge for the medtech device UIs",
+  "scripts": {
+    "start": "node index.js",
+    "fake": "node index.js --fake",
+    "ports": "node index.js --list"
+  },
+  "dependencies": {
+    "@serialport/parser-readline": "^13.0.0",
+    "serialport": "^13.0.0",
+    "ws": "^8.21.1"
+  }
+}
